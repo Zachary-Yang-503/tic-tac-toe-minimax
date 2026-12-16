@@ -1,12 +1,16 @@
 # Tic-Tac-Toe AI
 
+**[Play in your browser](https://zachary-yang-503.github.io/tic-tac-toe-minimax/)** · No installation required
+
 How much of a game tree can a computer skip without changing its move? On the empty board, alpha-beta pruning cut the search from **549,946 to 18,297 nodes**. Both solvers chose the same move in all **4,520** reachable positions where the game was still in progress.
 
 ![The Tk game in Hard mode. X is to move after O blocks the middle row. The right panel shows 33 nodes and 6 cutoffs.](images/game_demo.png)
 
 ## Play
 
-Use Python 3.10 or newer with Tkinter. Open a terminal in the project folder and run the following command. The game needs no pip packages.
+For offline play, download the repository and open `docs/index.html` in a browser. The [JavaScript game](docs/game.js) runs entirely on your device.
+
+For the desktop version, run the following command in the project folder with Python 3.10 or newer and Tkinter. The game needs no pip packages.
 
 ```bash
 python main.py
@@ -28,7 +32,7 @@ Keyboard shortcuts also work for sides (`X`, `O`) and difficulty (`E`, `M`, `H`)
 
 [The solver](ai.py) implements Minimax in negamax form. Each player wants the highest score from their own perspective, so the opponent's score changes sign after each move. A forced win scores +1, a draw 0 and a forced loss -1.
 
-The benchmark breaks ties in reading order for reproducible comparisons. In the game, Hard evaluates each legal move with a fresh alpha-beta window. This gives an exact score for every candidate before the random draw. The game can visit more nodes than the benchmark because it checks every possible tie.
+The benchmark breaks ties in reading order. To see why that matters, select **Second** and **Hard** in the browser. The CPU checks **30,710 nodes** on its first turn. It searches each opening with a fresh alpha-beta window to get an exact score for every candidate, then picks randomly among the best moves. The benchmark can stop sooner because it only needs one best move.
 
 The two full searches share the same code and move order. With pruning on, a player can stop exploring a branch once the opponent already has an alternative at least as good. A cutoff counts only when the search actually skips another legal move. Neither timed solver uses a cache or board symmetries.
 
@@ -45,6 +49,12 @@ python -m unittest discover -v
 - **Zero losses** for Hard against every legal sequence of human replies, as either X or O.
 
 The suite also checks illegal moves, forced blocks, wins, draws, side changes and restarting during a pending computer turn. Interface tests skip automatically if Tk or a display is unavailable.
+
+To check the [browser game](tests/web.test.js), use Node.js 20 or newer. No package installation is needed. The tests compare Hard's full set of optimal moves with unpruned Minimax on all 4,520 playable boards and check turn order, restarts and scoring.
+
+```bash
+node --test tests/web.test.js
+```
 
 ## Benchmark
 
