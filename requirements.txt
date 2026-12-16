@@ -1,0 +1,2 @@
+# Only the benchmark charts need a third-party package.
+Pillow>=10.1,<14
