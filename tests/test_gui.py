@@ -7,6 +7,7 @@ try:
 except ImportError:
     tk = None
 
+from ai import solve
 from game import START, result
 
 
@@ -57,10 +58,11 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual(self.ui.board, "....X....")
         self.answer()
         self.assertNotIn(4, self.ui.targets)
-        for square in (2, 3, 7):
-            self.click(square)
-            self.answer()
-        self.click(next(i for i in range(9) if i in self.ui.targets))
+        # Play optimally against whichever corner the computer picked.
+        while result(self.ui.board) is None:
+            self.click(solve(self.ui.board).move)
+            if self.ui.pending is not None:
+                self.answer()
         self.assertEqual(result(self.ui.board), "draw")
         self.assertEqual(self.ui.scores["Draws"], 1)
         self.click("new")

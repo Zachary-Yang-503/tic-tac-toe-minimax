@@ -2,6 +2,7 @@
 
 from functools import cache
 import unittest
+from unittest.mock import patch
 
 from ai import LEVELS, choose_move, solve
 from game import START, next_player, play, result
@@ -51,7 +52,24 @@ class SearchTests(unittest.TestCase):
         for level in ("Medium", "Hard"):
             self.assertEqual(choose_move("XX.OO....", level).move, 2)
             self.assertEqual(choose_move("XX..O....", level).move, 2)
-        self.assertEqual(choose_move("X...O...X", "Hard").move, 1)
+        self.assertIn(choose_move("X...O...X", "Hard").move, (1, 3, 5, 7))
+
+    def test_hard_offers_exactly_the_optimal_moves(self):
+        # Inspect the whole pool instead of relying on lucky random samples.
+        with patch("ai.choice", side_effect=lambda moves: moves[-1]) as pick:
+            for board in reachable():
+                if reference_result(board) is not None:
+                    continue
+                optimal = [
+                    i for i, cell in enumerate(board)
+                    if cell == "." and reference_score(play(board, i)) == reference_score(board)
+                ]
+                pick.reset_mock()
+                analysis = choose_move(board, "Hard")
+                pick.assert_called_once_with(optimal)
+                self.assertEqual(analysis.move, optimal[-1], board)
+                sign = 1 if next_player(board) == "X" else -1
+                self.assertEqual(analysis.score, sign * reference_score(board), board)
 
     def test_random_agent_and_invalid_requests(self):
         self.assertEqual(choose_move("XOXXOOOX.", "Easy").move, 8)
@@ -96,13 +114,16 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(ongoing, 4520)
 
     def test_hard_never_loses_as_either_side(self):
+        @cache
         def explore(board, computer):
             end = reference_result(board)
             if end is not None:
                 self.assertNotEqual(end, -1 if computer == "X" else 1, board)
             elif next_player(board) == computer:
-                move = choose_move(board, "Hard").move
-                explore(play(board, move), computer)
+                with patch("ai.choice", side_effect=lambda moves: moves[0]) as pick:
+                    choose_move(board, "Hard")
+                for move in pick.call_args.args[0]:
+                    explore(play(board, move), computer)
             else:
                 for reply in children(board):
                     explore(reply, computer)
