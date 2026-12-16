@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from random import choice
 from time import perf_counter_ns
 
-from game import DRAW, EMPTY, LINES, next_player, result, validate
+from game import DRAW, EMPTY, LINES, next_player, play, result, validate
 
 LEVELS = ("Easy", "Medium", "Hard")
 METHODS = {
@@ -86,6 +86,31 @@ def solve(board: str, *, prune: bool = True, depth: int | None = None) -> Search
     return SearchResult(move, score, nodes, cutoffs, elapsed)
 
 
+def _hard_move(board: str) -> SearchResult:
+    """Randomize only among moves with the same exact minimax value."""
+    start = perf_counter_ns()
+    nodes, cutoffs = 1, 0  # Include the current board once.
+    best = -2
+    candidates = []
+    for i, cell in enumerate(board):
+        if cell != EMPTY:
+            continue
+        # Start a fresh alpha-beta window for each reply. A cutoff bound
+        # from a different root move could otherwise look like a tie.
+        reply = solve(play(board, i))
+        nodes += reply.nodes
+        cutoffs += reply.cutoffs
+        score = -reply.score
+        if score > best:
+            best, candidates = score, [i]
+        elif score == best:
+            candidates.append(i)
+
+    move = choice(candidates)
+    elapsed = (perf_counter_ns() - start) / 1_000_000
+    return SearchResult(move, best, nodes, cutoffs, elapsed)
+
+
 def choose_move(board: str, level: str) -> SearchResult:
     """Select an action for one of the three playable difficulty levels."""
     validate(board)
@@ -98,5 +123,5 @@ def choose_move(board: str, level: str) -> SearchResult:
     if level == "Medium":
         return solve(board, prune=False, depth=2)
     if level == "Hard":
-        return solve(board)
+        return _hard_move(board)
     raise ValueError(f"Unknown difficulty: {level}")

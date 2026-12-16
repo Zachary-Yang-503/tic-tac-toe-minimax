@@ -18,13 +18,17 @@ Pick **X** to go first or **O** to go second. Click a square or press **1–9**,
 | --- | --- |
 | Easy | Chooses a random empty square. |
 | Medium | Searches its own move and one reply, then scores unblocked lines. |
-| Hard | Searches to the end of the game with alpha-beta pruning. Perfect play on both sides ends in a draw. |
+| Hard | Uses alpha-beta pruning and picks randomly among all equally optimal moves. Perfect play on both sides ends in a draw. |
+
+To try different openings, select **Hard**, play as **O** and press **R** between rounds. All nine opening squares lead to a draw under perfect play, so the computer can start anywhere. A square can repeat by chance.
 
 Keyboard shortcuts also work for sides (`X`, `O`) and difficulty (`E`, `M`, `H`). If the window does not open, try `python -m tkinter` to check that Tk and a desktop display are available.
 
 ## What the search does
 
-[The solver](ai.py) implements Minimax in negamax form. Each player wants the highest score from their own perspective, so the opponent's score changes sign after each move. A forced win scores +1, a draw 0 and a forced loss −1. Ties go to the first square in reading order.
+[The solver](ai.py) implements Minimax in negamax form. Each player wants the highest score from their own perspective, so the opponent's score changes sign after each move. A forced win scores +1, a draw 0 and a forced loss -1.
+
+The benchmark breaks ties in reading order for reproducible comparisons. In the game, Hard evaluates each legal move with a fresh alpha-beta window. This gives an exact score for every candidate before the random draw. The game can visit more nodes than the benchmark because it checks every possible tie.
 
 The two full searches share the same code and move order. With pruning on, a player can stop exploring a branch once the opponent already has an alternative at least as good. A cutoff counts only when the search actually skips another legal move. Neither timed solver uses a cache or board symmetries.
 
@@ -37,7 +41,7 @@ python -m unittest discover -v
 [The search tests](tests/test_ai.py) generate legal boards from the empty board, stopping at every win or draw. An independent solver maximizes for X and minimizes for O, using its own win check. It verifies both the score and the value of the selected move.
 
 - **5,478** distinct reachable boards, including **958** finished games.
-- **4,520** positions with a decision to make. Both algorithms pick an optimal move on every one.
+- **4,520** positions with a decision to make. Both benchmark solvers agree on every move. The tests also compare the entire pool of Hard moves with the independent solver on every position.
 - **Zero losses** for Hard against every legal sequence of human replies, as either X or O.
 
 The suite also checks illegal moves, forced blocks, wins, draws, side changes and restarting during a pending computer turn. Interface tests skip automatically if Tk or a display is unavailable.
